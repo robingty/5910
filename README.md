@@ -25,3 +25,7 @@ to `splits/`. Commit `splits/`, but not `data/`.
 
 Each run writes `best.pt`, `history.json` and `metrics.json` under `checkpoints/`.
 The best epoch is chosen on validation; the test set is scored once at the end.
+
+`--model` can be `small_cnn`, `resnet18`, `resnet50` or `vit_b_16`. The last three
+start from ImageNet weights: the new output layer is trained alone for
+`--head-epochs` epochs, then all layers are fine-tuned.

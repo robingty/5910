@@ -1,6 +1,7 @@
 """Model definitions."""
 
 from torch import nn
+from torchvision import models
 
 
 def conv_block(in_channels: int, out_channels: int) -> nn.Sequential:
@@ -35,7 +36,24 @@ class SmallCNN(nn.Module):
         return self.classifier(self.features(x))
 
 
+MODEL_NAMES = ["small_cnn", "resnet18", "resnet50", "vit_b_16"]
+
+
 def build_model(name: str, num_classes: int) -> nn.Module:
+    """Pretrained models keep their ImageNet weights except for a new output layer."""
     if name == "small_cnn":
         return SmallCNN(num_classes)
+    if name in ("resnet18", "resnet50"):
+        model = models.get_model(name, weights="DEFAULT")
+        model.fc = nn.Linear(model.fc.in_features, num_classes)
+        return model
+    if name == "vit_b_16":
+        model = models.get_model(name, weights="DEFAULT")
+        model.heads.head = nn.Linear(model.heads.head.in_features, num_classes)
+        return model
     raise ValueError(f"unknown model: {name}")
+
+
+def get_head(name: str, model: nn.Module) -> nn.Module:
+    """The new output layer of a pretrained model."""
+    return model.heads if name == "vit_b_16" else model.fc

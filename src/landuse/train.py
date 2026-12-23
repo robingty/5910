@@ -12,10 +12,13 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 from torch import nn
 
 from landuse.data import get_loaders
-from landuse.models import build_model
+from landuse.models import MODEL_NAMES, build_model, get_head
 
-# Small CNN input size per dataset.
+# Small CNN input size per dataset. Pretrained models always default to 224.
 IMAGE_SIZE = {"eurosat": 64, "ucmerced": 128}
+# Learning rate once all layers are trainable.
+LR = {"small_cnn": 1e-3, "resnet18": 1e-4, "resnet50": 1e-4, "vit_b_16": 3e-5}
+HEAD_LR = 1e-3  # for the new output layer while the rest is frozen
 
 
 def set_seed(seed: int):
@@ -24,10 +27,14 @@ def set_seed(seed: int):
     torch.manual_seed(seed)
 
 
-def run_epoch(model, loader, device, optimizer=None, scaler=None):
+def run_epoch(model, loader, device, optimizer=None, scaler=None, head=None):
     """One pass over the data. Trains if an optimizer is given."""
     training = optimizer is not None
     model.train(training)
+    if training and head is not None:
+        # Frozen backbone: keep its batch-norm statistics unchanged too.
+        model.eval()
+        head.train()
     loss_fn = nn.CrossEntropyLoss()
     total_loss, targets, predictions = 0.0, [], []
 
@@ -56,14 +63,24 @@ def run_epoch(model, loader, device, optimizer=None, scaler=None):
     return metrics, targets, predictions
 
 
+def make_optimizer(params, lr):
+    return torch.optim.AdamW(params, lr=lr, weight_decay=0.01)
+
+
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--dataset", choices=["eurosat", "ucmerced"], required=True)
-    p.add_argument("--model", default="small_cnn", choices=["small_cnn"])
+    p.add_argument("--model", default="small_cnn", choices=MODEL_NAMES)
     p.add_argument("--augment", default="basic", choices=["none", "basic", "strong"])
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--batch-size", type=int, default=64)
-    p.add_argument("--lr", type=float, default=1e-3)
+    p.add_argument("--lr", type=float, help="default depends on the model")
+    p.add_argument(
+        "--head-epochs",
+        type=int,
+        default=2,
+        help="first epochs that train only the output layer (pretrained models)",
+    )
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--image-size", type=int, help="default depends on the dataset")
     p.add_argument("--out", default="checkpoints")
@@ -72,7 +89,11 @@ def parse_args():
 
 def main():
     args = parse_args()
-    args.image_size = args.image_size or IMAGE_SIZE[args.dataset]
+    pretrained = args.model != "small_cnn"
+    default_size = 224 if pretrained else IMAGE_SIZE[args.dataset]
+    args.image_size = args.image_size or default_size
+    args.lr = args.lr or LR[args.model]
+    args.head_epochs = args.head_epochs if pretrained else 0
     set_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -80,8 +101,7 @@ def main():
         args.dataset, args.image_size, args.augment, args.batch_size
     )
     model = build_model(args.model, len(classes)).to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, args.epochs)
+    head = get_head(args.model, model) if pretrained else None
     scaler = torch.amp.GradScaler(enabled=device.type == "cuda")
 
     name = f"{args.dataset}_{args.model}_{args.augment}_seed{args.seed}"
@@ -91,9 +111,30 @@ def main():
 
     history, best_f1, start = [], -1.0, time.time()
     for epoch in range(1, args.epochs + 1):
-        train, _, _ = run_epoch(model, loaders["train"], device, optimizer, scaler)
+        frozen = epoch <= args.head_epochs
+        if epoch == 1 and frozen:
+            model.requires_grad_(False)
+            head.requires_grad_(True)
+            optimizer = make_optimizer(head.parameters(), HEAD_LR)
+        if epoch == args.head_epochs + 1:
+            # Fine-tune every layer with a smaller, decaying learning rate.
+            model.requires_grad_(True)
+            optimizer = make_optimizer(model.parameters(), args.lr)
+            scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+                optimizer, args.epochs - args.head_epochs
+            )
+
+        train, _, _ = run_epoch(
+            model,
+            loaders["train"],
+            device,
+            optimizer,
+            scaler,
+            head if frozen else None,
+        )
         val, _, _ = run_epoch(model, loaders["val"], device)
-        scheduler.step()
+        if not frozen:
+            scheduler.step()
         history.append({"epoch": epoch, "train": train, "val": val})
         (run_dir / "history.json").write_text(json.dumps(history, indent=2))
         print(
