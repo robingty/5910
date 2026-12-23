@@ -1,0 +1,17 @@
+dataset,model,augment,acc_mean,acc_std,acc_count,f1_mean,f1_std,f1_count
+eurosat,resnet18,basic,0.9844,,1,0.984,,1
+eurosat,resnet18,none,0.9849,,1,0.9844,,1
+eurosat,resnet18,strong,0.9731,,1,0.9728,,1
+eurosat,resnet50,basic,0.9886,,1,0.9882,,1
+eurosat,small_cnn,basic,0.9494,,1,0.949,,1
+eurosat,small_cnn,none,0.9659,,1,0.9649,,1
+eurosat,small_cnn,strong,0.9227,,1,0.9214,,1
+eurosat,vit_b_16,basic,0.9901,,1,0.9899,,1
+ucmerced,resnet18,basic,0.9767,0.0037,3,0.9768,0.0035,3
+ucmerced,resnet18,none,0.9778,0.0032,3,0.9778,0.0031,3
+ucmerced,resnet18,strong,0.9778,0.0032,3,0.978,0.003,3
+ucmerced,resnet50,basic,0.9619,,1,0.9615,,1
+ucmerced,small_cnn,basic,0.8095,0.0114,3,0.8107,0.0098,3
+ucmerced,small_cnn,none,0.8413,0.0145,3,0.8411,0.0142,3
+ucmerced,small_cnn,strong,0.764,0.0128,3,0.7622,0.0139,3
+ucmerced,vit_b_16,basic,0.9714,,1,0.9713,,1
