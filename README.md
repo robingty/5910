@@ -18,3 +18,10 @@ to `splits/`. Commit `splits/`, but not `data/`.
 - EuroSAT (RGB), 10 classes, 64x64: Helber et al., 2019, https://github.com/phelber/EuroSAT
 - UC Merced Land Use, 21 classes, 256x256: Yang and Newsam, 2010,
   http://weegee.vision.ucmerced.edu/datasets/landuse.html
+
+## Training
+
+    uv run python -m landuse.train --dataset eurosat --model small_cnn --augment basic
+
+Each run writes `best.pt`, `history.json` and `metrics.json` under `checkpoints/`.
+The best epoch is chosen on validation; the test set is scored once at the end.
