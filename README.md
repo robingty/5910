@@ -29,3 +29,17 @@ The best epoch is chosen on validation; the test set is scored once at the end.
 `--model` can be `small_cnn`, `resnet18`, `resnet50` or `vit_b_16`. The last three
 start from ImageNet weights: the new output layer is trained alone for
 `--head-epochs` epochs, then all layers are fine-tuned.
+
+## Web demo
+
+    uv run python app.py
+
+Then open http://127.0.0.1:7860. Missing model weights are downloaded from the
+repository's `weights` release into `checkpoints/`. To use the "Random test image"
+button, download the data first with `uv run python -m landuse.prepare`.
+
+## Results
+
+Tables and figures are in `results/`. To rebuild them from a folder of training runs:
+
+    uv run python make_figures.py --runs checkpoints

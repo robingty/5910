@@ -39,16 +39,19 @@ class SmallCNN(nn.Module):
 MODEL_NAMES = ["small_cnn", "resnet18", "resnet50", "vit_b_16"]
 
 
-def build_model(name: str, num_classes: int) -> nn.Module:
-    """Pretrained models keep their ImageNet weights except for a new output layer."""
+def build_model(name: str, num_classes: int, pretrained: bool = True) -> nn.Module:
+    """Pretrained models keep their ImageNet weights except for a new output layer.
+
+    pretrained=False skips that download, for loading a saved checkpoint.
+    """
     if name == "small_cnn":
         return SmallCNN(num_classes)
     if name in ("resnet18", "resnet50"):
-        model = models.get_model(name, weights="DEFAULT")
+        model = models.get_model(name, weights="DEFAULT" if pretrained else None)
         model.fc = nn.Linear(model.fc.in_features, num_classes)
         return model
     if name == "vit_b_16":
-        model = models.get_model(name, weights="DEFAULT")
+        model = models.get_model(name, weights="DEFAULT" if pretrained else None)
         model.heads.head = nn.Linear(model.heads.head.in_features, num_classes)
         return model
     raise ValueError(f"unknown model: {name}")

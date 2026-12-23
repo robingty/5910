@@ -9,6 +9,8 @@ dependencies = [
     "torchvision>=0.19",
     "scikit-learn>=1.5",
     "pillow>=10",
+    "gradio>=5",
+    "matplotlib>=3.8",
 ]
 
 [build-system]
