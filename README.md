@@ -40,6 +40,6 @@ button, download the data first with `uv run python -m landuse.prepare`.
 
 ## Results
 
-Tables and figures are in `results/`. To rebuild them from a folder of training runs:
+Tables and figures are in `results/`. To rebuild them from the saved run files:
 
-    uv run python make_figures.py --runs checkpoints
+    uv run python make_figures.py --runs results/runs --out results_rebuilt
