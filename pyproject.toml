@@ -1,0 +1,16 @@
+[project]
+name = "landuse"
+version = "0.1.0"
+description = "Satellite and aerial land-use classification (EuroSAT, UC Merced)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.4",
+    "torchvision>=0.19",
+    "scikit-learn>=1.5",
+    "pillow>=10",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
